@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>วาดรักทายใจ - Draw & Guess Couple Edition</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      font-family: 'Prompt', sans-serif;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      background: linear-gradient(135deg, #ffe6f0 0%, #fff0f6 45%, #e6f4ff 100%);
+      min-height: 100vh;
+      margin: 0;
+      color: #3b2d38;
+      overflow-x: hidden;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(12px);
+      border: 2px solid rgba(255, 182, 213, 0.5);
+      box-shadow: 0 12px 32px rgba(255, 77, 148, 0.12);
+    }
+    .btn-pink {
+      background: linear-gradient(135deg, #ff4d94 0%, #ff2a7f 100%);
+      color: white;
+      box-shadow: 0 6px 18px rgba(255, 42, 127, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-pink:active {
+      transform: scale(0.97);
+    }
+    .btn-blue {
+      background: linear-gradient(135deg, #1ea7fd 0%, #0088eb 100%);
+      color: white;
+      box-shadow: 0 6px 18px rgba(0, 136, 235, 0.3);
+      transition: transform 0.15s ease;
+    }
+    .btn-blue:active {
+      transform: scale(0.97);
+    }
+    canvas#drawCanvas {
+      touch-action: none;
+      background-color: #ffffff;
+      border-radius: 1.25rem;
+      cursor: crosshair;
+      box-shadow: inset 0 2px 8px rgba(0,0,0,0.06);
+    }
+    .color-dot {
+      width: 30px;
+      height: 30px;
+      border-radius: 9999px;
+      border: 2px solid white;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+      transition: transform 0.15s;
+    }
+    .color-dot.active {
+      transform: scale(1.22);
+      outline: 2.5px solid #ff2a7f;
+    }
+    @keyframes floatIcon {
+      0%, 100% { transform: translateY(0px) rotate(-3deg); }
+      50% { transform: translateY(-6px) rotate(3deg); }
+    }
+    .floating-logo {
+      animation: floatIcon 3s ease-in-out infinite;
+    }
+    /* Custom scrollbar for chat */
+    #chatMessages::-webkit-scrollbar {
+      width: 4px;
+    }
+    #chatMessages::-webkit-scrollbar-thumb {
+      background: #ffb8d6;
+      border-radius: 999px;
+    }
+  </style>
+</head>
+<body class="flex flex-col items-center justify-center p-4">
+
+  <!-- ==================== 1. LOBBY SCREEN ==================== -->
+  <div id="lobbyScreen" class="w-full max-w-md flex flex-col items-center">
+    <!-- App Icon -->
+    <div class="floating-logo w-20 h-20 rounded-3xl bg-gradient-to-br from-pink-500 to-rose-500 flex items-center justify-center shadow-lg shadow-pink-300/60 mb-3 text-4xl">
+      🎨
+    </div>
+    <h1 class="text-4xl font-extrabold text-pink-600 tracking-tight mb-1">วาดรักทายใจ</h1>
+    <p class="text-sm font-medium text-gray-500 mb-5">Draw & Guess Couple Edition 💕</p>
+
+    <div class="glass-card w-full rounded-3xl p-6 space-y-5">
+      <!-- Nickname Input -->
+      <div>
+        <label class="block text-sm font-bold text-gray-700 mb-1.5">ชื่อเล่นของคุณ</label>
+        <input id="playerNameInput" type="text" maxlength="16" placeholder="เช่น ไหม, พี่, เค้า..." value="ไหม"
+          class="w-full px-4 py-3.5 rounded-2xl bg-pink-50/80 border-2 border-pink-100 focus:border-pink-400 focus:bg-white outline-none font-semibold text-gray-800 transition" />
+      </div>
+
+      <!-- Create Room Button -->
+      <button onclick="createOnlineRoom()" class="btn-pink w-full py-3.5 rounded-2xl font-bold text-lg flex items-center justify-center gap-2">
+        <span>✨</span> สร้างห้องใหม่
+      </button>
+
+      <!-- Divider -->
+      <div class="relative flex py-1 items-center">
+        <div class="flex-grow border-t border-pink-200"></div>
+        <span class="flex-shrink mx-3 text-xs font-medium text-gray-400">หรือเข้าห้องของแฟน</span>
+        <div class="flex-grow border-t border-pink-200"></div>
+      </div>
+
+      <!-- Join Room by 4-char Code -->
+      <div class="flex gap-2.5">
+        <input id="roomCodeInput" type="text" maxlength="4" placeholder="รหัส 4 ตัว"
+          class="w-1/2 px-4 py-3.5 rounded-2xl bg-slate-100 border-2 border-transparent focus:border-sky-400 focus:bg-white outline-none text-center font-extrabold text-lg uppercase tracking-widest text-gray-700" />
+        <button onclick="joinOnlineRoom()" class="btn-blue w-1/2 py-3.5 rounded-2xl font-bold text-base">
+          เข้าร่วมห้อง
+        </button>
+      </div>
+
+      <!-- Open Rooms List -->
+      <div class="pt-1">
+        <div class="flex items-center justify-between mb-2">
+          <span class="text-xs font-bold text-gray-600 flex items-center gap-1">ห้องที่กำลังเปิดรออยู่ 🏠</span>
+          <button onclick="refreshRoomList()" class="text-xs font-bold text-sky-500 hover:text-sky-600 flex items-center gap-1">
+            🔄 รีเฟรช
+          </button>
+        </div>
+        <div id="openRoomsContainer" class="border-2 border-dashed border-gray-200 rounded-2xl p-3.5 text-center text-xs text-gray-400 min-h-[54px] flex flex-col justify-center gap-2">
+          ยังไม่มีห้องที่เปิดรออยู่ — กดสร้างห้องใหม่ได้เลย!
+        </div>
+      </div>
+
+      <!-- Firebase Status & Config Button -->
+      <div class="pt-2 border-t border-pink-100 flex flex-col items-center gap-2">
+        <div id="firebaseStatusBadge" class="flex items-center gap-1.5 text-xs font-semibold text-rose-500">
+          <span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span>
+          <span>ไม่พบการตั้งค่าระบบออนไลน์ (Firebase Config)</span>
+        </div>
+        <div class="flex gap-2 w-full">
+          <button onclick="openConfigModal()" class="flex-1 py-2 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 text-xs font-bold transition">
+            ⚙️ ตั้งค่า Firebase
+          </button>
+          <button onclick="startLocalMode()" class="flex-1 py-2 px-3 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-800 text-xs font-bold transition">
+            📱 เล่นสลับกันเครื่องเดียว
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== 2. WAITING ROOM SCREEN ==================== -->
+  <div id="waitingScreen" class="hidden w-full max-w-md glass-card rounded-3xl p-6 text-center space-y-5">
+    <div class="inline-block px-4 py-1.5 rounded-full bg-pink-100 text-pink-600 text-xs font-bold">
+      ห้องเล่นคู่รักออนไลน์ 💕
+    </div>
+    <div>
+      <p class="text-sm text-gray-500 mb-1">ส่งรหัสห้องนี้ให้แฟนกรอกเพื่อเข้าร่วม</p>
+      <div class="flex items-center justify-center gap-2">
+        <span id="displayRoomCode" class="text-4xl font-black tracking-widest text-pink-600 bg-pink-50 px-6 py-2 rounded-2xl border-2 border-pink-200">----</span>
+        <button onclick="copyRoomCode()" class="p-3 rounded-2xl bg-sky-100 text-sky-600 font-bold text-sm hover:bg-sky-200">
+          คัดลอก
+        </button>
+      </div>
+    </div>
+
+    <div class="bg-white/80 rounded-2xl p-4 space-y-2.5 border border-pink-100">
+      <div class="flex items-center justify-between text-sm">
+        <span class="text-gray-500">ผู้เล่นคนที่ 1 (หัวหน้าห้อง)</span>
+        <span id="hostNameDisplay" class="font-bold text-pink-600">-</span>
+      </div>
+      <div class="flex items-center justify-between text-sm">
+        <span class="text-gray-500">ผู้เล่นคนที่ 2 (แฟน)</span>
+        <span id="guestNameDisplay" class="font-bold text-sky-500 animate-pulse">กำลังรอแฟนเข้าห้อง...</span>
+      </div>
+    </div>
+
+    <div class="flex items-center justify-between bg-pink-50/70 px-4 py-3 rounded-2xl">
+      <span class="text-sm font-bold text-gray-700">จำนวนรอบทั้งหมด</span>
+      <select id="totalRoundsSelect" class="bg-white border border-pink-200 rounded-xl px-3 py-1.5 font-bold text-pink-600 outline-none">
+        <option value="4">4 รอบ (คนละ 2 ตา)</option>
+        <option value="6" selected>6 รอบ (คนละ 3 ตา)</option>
+        <option value="8">8 รอบ (คนละ 4 ตา)</option>
+      </select>
+    </div>
+
+    <div class="flex gap-2">
+      <button onclick="leaveRoom()" class="w-1/3 py-3.5 rounded-2xl bg-gray-100 text-gray-600 font-bold text-sm">
+        ออกห้อง
+      </button>
+      <button id="startGameBtn" onclick="hostStartGame()" disabled
+        class="btn-pink w-2/3 py-3.5 rounded-2xl font-bold text-base disabled:opacity-40 disabled:pointer-events-none">
+        เริ่มเกมเลย! 🚀
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== 3. GAMEPLAY SCREEN ==================== -->
+  <div id="gameScreen" class="hidden w-full max-w-md flex flex-col gap-3">
+    <!-- Top Status Bar -->
+    <div class="glass-card rounded-2xl px-4 py-2.5 flex items-center justify-between">
+      <div>
+        <span id="roundBadge" class="text-xs font-extrabold text-pink-600 bg-pink-100 px-2.5 py-0.5 rounded-full">รอบ 1/6</span>
+        <div id="roleInstruction" class="text-xs font-bold text-gray-600 mt-1">ตาคุณวาด!</div>
+      </div>
+      <div class="text-center">
+        <div class="text-[10px] font-bold text-gray-400">เวลา</div>
+        <div id="timerDisplay" class="text-xl font-black text-rose-500">60</div>
+      </div>
+      <div class="text-right text-xs font-bold space-y-0.5">
+        <div class="text-pink-600"><span id="p1ScoreName">P1</span>: <span id="p1ScoreVal">0</span></div>
+        <div class="text-sky-600"><span id="p2ScoreName">P2</span>: <span id="p2ScoreVal">0</span></div>
+      </div>
+    </div>
+
+    <!-- Word / Hint Banner -->
+    <div class="glass-card rounded-2xl px-4 py-2.5 flex items-center justify-between">
+      <div>
+        <span id="wordBannerLabel" class="text-[11px] font-bold text-gray-400 block">คำใบ้ปริศนา</span>
+        <span id="wordBannerText" class="text-lg font-extrabold tracking-widest text-gray-800">_ _ _ _</span>
+      </div>
+      <button id="hintBtn" onclick="requestHint()" class="hidden px-3 py-1.5 rounded-xl bg-amber-100 text-amber-700 text-xs font-bold hover:bg-amber-200">
+        💡 ขอคำใบ้
+      </button>
+    </div>
+
+    <!-- Drawing Canvas -->
+    <div class="relative w-full">
+      <canvas id="drawCanvas" width="400" height="320" class="w-full h-[270px] border-2 border-pink-200"></canvas>
+
+      <!-- Word Picker Overlay (Shown to Drawer at start of turn) -->
+      <div id="wordPickerOverlay" class="hidden absolute inset-0 bg-white/95 backdrop-blur-md rounded-2xl p-4 flex flex-col justify-center items-center text-center z-10 border-2 border-pink-300">
+        <p class="text-sm font-extrabold text-pink-600 mb-2">เลือกคำที่จะวาดให้แฟนทาย 🎨</p>
+        <div id="wordChoicesContainer" class="w-full space-y-2 mb-3"></div>
+        <div class="w-full flex gap-1.5">
+          <input id="customWordInput" type="text" maxlength="20" placeholder="หรือพิมพ์คำลับเอง..."
+            class="flex-1 px-3 py-2 rounded-xl bg-pink-50 border border-pink-200 text-xs font-bold outline-none" />
+          <button onclick="pickCustomWord()" class="px-3 py-2 rounded-xl bg-pink-500 text-white text-xs font-bold">ใช้คำนี้</button>
+        </div>
+      </div>
+
+      <!-- Turn Result Overlay -->
+      <div id="turnResultOverlay" class="hidden absolute inset-0 bg-pink-600/90 backdrop-blur-sm rounded-2xl p-5 flex flex-col justify-center items-center text-center text-white z-20">
+        <div id="turnResultEmoji" class="text-5xl mb-2">🎉</div>
+        <h3 id="turnResultTitle" class="text-2xl font-extrabold mb-1">ทายถูกแล้ว!</h3>
+        <p class="text-sm text-pink-100 mb-3">คำเฉลยคือ: <span id="turnResultWord" class="font-black text-white text-lg underline"></span></p>
+        <p class="text-xs text-pink-200">กำลังเริ่มรอบถัดไป...</p>
+      </div>
+    </div>
+
+    <!-- Drawing Tools (Only visible to Drawer) -->
+    <div id="drawingTools" class="glass-card rounded-2xl p-3 space-y-2.5">
+      <div class="flex items-center justify-between gap-1.5 overflow-x-auto py-1 px-1">
+        <button onclick="setColor('#2d2d2d', this)" class="color-dot active shrink-0" style="background:#2d2d2d"></button>
+        <button onclick="setColor('#ff2a7f', this)" class="color-dot shrink-0" style="background:#ff2a7f"></button>
+        <button onclick="setColor('#ff6b6b', this)" class="color-dot shrink-0" style="background:#ff6b6b"></button>
+        <button onclick="setColor('#ff9f43', this)" class="color-dot shrink-0" style="background:#ff9f43"></button>
+        <button onclick="setColor('#feca57', this)" class="color-dot shrink-0" style="background:#feca57"></button>
+        <button onclick="setColor('#1dd1a1', this)" class="color-dot shrink-0" style="background:#1dd1a1"></button>
+        <button onclick="setColor('#1ea7fd', this)" class="color-dot shrink-0" style="background:#1ea7fd"></button>
+        <button onclick="setColor('#a55eea', this)" class="color-dot shrink-0" style="background:#a55eea"></button>
+        <button onclick="setColor('#83502e', this)" class="color-dot shrink-0" style="background:#83502e"></button>
+      </div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5">
+          <button onclick="setBrushSize(3, this)" class="brush-btn px-2.5 py-1 rounded-lg bg-pink-500 text-white text-xs font-bold">เล็ก</button>
+          <button onclick="setBrushSize(7, this)" class="brush-btn px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 text-xs font-bold">กลาง</button>
+          <button onclick="setBrushSize(14, this)" class="brush-btn px-2.5 py-1 rounded-lg bg-gray-100 text-gray-600 text-xs font-bold">ใหญ่</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="setEraser()" class="px-2.5 py-1 rounded-lg bg-sky-100 text-sky-700 text-xs font-bold">🧼 ยางลบ</button>
+          <button onclick="clearCanvas(true)" class="px-2.5 py-1 rounded-lg bg-rose-100 text-rose-600 text-xs font-bold">🗑️ ล้างภาพ</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Live Chat & Guessing Box -->
+    <div class="glass-card rounded-2xl p-3 flex flex-col gap-2">
+      <div id="chatMessages" class="h-24 overflow-y-auto space-y-1 text-xs px-1">
+        <div class="text-gray-400 italic">พิมพ์คำทายหรือส่งข้อความคุยกันได้เลย 💕</div>
+      </div>
+      <form onsubmit="sendGuess(event)" class="flex gap-2">
+        <input id="guessInput" type="text" placeholder="พิมพ์คำทายที่นี่..." autocomplete="off"
+          class="flex-1 px-3.5 py-2.5 rounded-xl bg-pink-50 border border-pink-200 focus:border-pink-400 focus:bg-white outline-none text-sm font-semibold" />
+        <button type="submit" class="btn-pink px-4 py-2.5 rounded-xl font-bold text-sm">ส่ง</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== 4. GAME OVER SUMMARY SCREEN ==================== -->
+  <div id="summaryScreen" class="hidden w-full max-w-md glass-card rounded-3xl p-6 text-center space-y-5">
+    <div class="text-5xl">💖🏆💖</div>
+    <div>
+      <h2 class="text-2xl font-extrabold text-pink-600">จบเกมวาดรักทายใจ!</h2>
+      <p id="loveSyncTitle" class="text-sm font-bold text-sky-600 mt-1">ระดับความใจตรงกัน: 100% คู่แท้แน่นอน!</p>
+    </div>
+
+    <div class="bg-pink-50/80 rounded-2xl p-4 space-y-2 border border-pink-200">
+      <div class="flex justify-between items-center text-base font-bold">
+        <span id="finalP1Name" class="text-pink-600">ผู้เล่น 1</span>
+        <span id="finalP1Score" class="text-xl font-black text-pink-600">0 คะแนน</span>
+      </div>
+      <div class="flex justify-between items-center text-base font-bold">
+        <span id="finalP2Name" class="text-sky-600">ผู้เล่น 2</span>
+        <span id="finalP2Score" class="text-xl font-black text-sky-600">0 คะแนน</span>
+      </div>
+    </div>
+
+    <button onclick="resetToLobby()" class="btn-pink w-full py-3.5 rounded-2xl font-bold text-base">
+      กลับหน้าหลัก / เล่นอีกครั้ง 🔄
+    </button>
+  </div>
+
+  <!-- ==================== 5. FIREBASE CONFIG MODAL ==================== -->
+  <div id="configModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 z-50">
+    <div class="bg-white rounded-3xl p-5 w-full max-w-md space-y-3 shadow-2xl">
+      <h3 class="text-lg font-extrabold text-gray-800">⚙️ ตั้งค่า Firebase Realtime Database</h3>
+      <p class="text-xs text-gray-500 leading-relaxed">
+        นำค่า <b>firebaseConfig</b> (รูปแบบ JSON หรือโค้ดจากหน้าเว็บ Firebase) มาวางด้านล่าง เพื่อเปิดโหมดเล่นออนไลน์คนละเครื่องกับแฟน
+      </p>
+      <textarea id="firebaseConfigTextarea" rows="7" placeholder='{
+  "apiKey": "AIzaSy...",
+  "authDomain": "your-app.firebaseapp.com",
+  "databaseURL": "https://your-app-default-rtdb.asia-southeast1.firebasedatabase.app",
+  "projectId": "your-app",
+  "storageBucket": "your-app.appspot.com",
+  "messagingSenderId": "123456",
+  "appId": "1:123456:web:abcdef"
+}' class="w-full p-3 rounded-2xl bg-slate-50 border border-slate-200 text-xs font-mono outline-none focus:border-pink-400"></textarea>
+      <div class="flex gap-2">
+        <button onclick="closeConfigModal()" class="w-1/3 py-2.5 rounded-xl bg-gray-100 text-gray-600 font-bold text-xs">ยกเลิก</button>
+        <button onclick="saveFirebaseConfig()" class="btn-pink w-2/3 py-2.5 rounded-xl font-bold text-xs">บันทึกและเชื่อมต่อ</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Firebase SDK (Compat for easy single-file GitHub Pages hosting) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+  <script>
+    // ==========================================
+    // 1. คลังคำศัพท์คู่รัก (Couple Word Bank)
+    // ==========================================
+    const COUPLE_WORDS = [
+      // ของกิน & เดท
+      "หมูกระทะ", "ชาบู", "ชานมไข่มุก", "ไอศกรีม", "ป๊อปคอร์น", "ส้มตำ", "ซูชิ", "เค้กวันเกิด", "กาแฟเย็น", "ทุเรียน",
+      // สถานที่เดท
+      "โรงหนัง", "ทะเล", "สวนสนุก", "คาเฟ่แมว", "ตลาดนัดกลางคืน", "ภูเขา", "ร้านหนังสือ", "พิพิธภัณฑ์สัตว์น้ำ",
+      // กิจกรรม & โมเมนต์คู่รัก
+      "จับมือ", "กอด", "จุ๊บแก้ม", "คอลก่อนนอน", "เล่นเกมด้วยกัน", "ป้อนข้าว", "ถ่ายรูปคู่", "งอน", "ง้อ", "บอกรัก",
+      // ของแทนใจ & สัตว์เลี้ยง
+      "แหวนคู่", "ตุ๊กตาหมี", "ช่อดอกไม้", "จดหมายรัก", "ลูกหมา", "แมวอ้วน", "หัวใจ", "หมอนข้าง", "เสื้อคู่", "ร่มคันเดียว"
+    ];
+
+    // ==========================================
+    // 2. ใส่ FIREBASE CONFIG ตรงนี้ได้เลย (ถ้ามี)
+    // ==========================================
+    const HARDCODED_FIREBASE_CONFIG = null;
+    /* ตัวอย่างถ้าต้องการฝังถาวรในโค้ดบน GitHub:
+    const HARDCODED_FIREBASE_CONFIG = {
+      apiKey: "AIzaSy...",
+      authDomain: "xxx.firebaseapp.com",
+      databaseURL: "https://xxx-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "xxx",
+      storageBucket: "xxx.appspot.com",
+      messagingSenderId: "xxx",
+      appId: "xxx"
+    };
+    */
+
+    // ==========================================
+    // 3. GAME STATE & VARIABLES
+    // ==========================================
+    let db = null;
+    let isOnline = false;
+    let isLocalPassAndPlay = false;
+    let myRole = 'host'; // 'host' or 'guest'
+    let myName = 'ไหม';
+    let currentRoomCode = null;
+    let roomRef = null;
+    let strokesRef = null;
+    let chatRef = null;
+
+    let roomState = null;
+    let timerInterval = null;
+    let hintLevel = 0;
+
+    // Canvas variables
+    const canvas = document.getElementById('drawCanvas');
+    const ctx = canvas.getContext('2d');
+    let isDrawing = false;
+    let currentColor = '#2d2d2d';
+    let currentSize = 3;
+    let lastX = 0;
+    let lastY = 0;
+
+    // ==========================================
+    // 4. INITIALIZE FIREBASE
+    // ==========================================
+    function initFirebase() {
+      let config = HARDCODED_FIREBASE_CONFIG;
+      if (!config) {
+        con
